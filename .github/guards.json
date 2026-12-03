@@ -46,6 +46,11 @@
         "id": "autologout-exempt-gyumin",
         "must": "var _noAutoLogout=['gyumin_lee@wontech.com',",
         "why": "운영 담당(전임 pmw0406 후임) 자동 로그아웃 예외. 빠지면 60분 무동작마다 전 기기 로그아웃"
+      },
+      {
+        "id": "db-load-paginate",
+        "must": "const r=await _sb.from(t).select('id, data').order('id',{ascending:true}).range(from, from+999);",
+        "why": "Supabase 1,000행 제한. 빠지면 logs(1,038건)·equipments(3,713건) 중 1,000행 이후가 화면에서 사라져 '일정이 삭제됐다'로 보임(2026-12-03)"
       }
     ],
     "total.html": [

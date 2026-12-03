@@ -2783,7 +2783,15 @@ const DB = {
     const tables = Object.keys(this.d);
     await Promise.all(tables.map(async t => {
       try {
-        const {data, error} = await _sb.from(t).select('id, data');
+        // Supabase는 한 번에 최대 1,000행만 돌려준다 → 1,000건씩 끊어서 전부 읽는다.
+        // 이전엔 첫 1,000행만 읽어, logs가 1,038건이 되자 최신 CDU 일정 38건이 화면에서 '삭제된 것처럼' 사라졌다(실제론 서버에 있음, 2026-12-03).
+        let data=[], error=null;
+        for(let from=0; ; from+=1000){
+          const r=await _sb.from(t).select('id, data').order('id',{ascending:true}).range(from, from+999);
+          if(r.error){ error=r.error; break; }
+          data=data.concat(r.data||[]);
+          if(!r.data || r.data.length<1000) break;
+        }
         if(!error && data){
           this.d[t] = data.map(r => r.data).filter(x => !(x && x.deleted));
           const snap={}; this.d[t].forEach(it=>{ const id=it.id||it.serial; if(id!=null) snap[id]=JSON.stringify(it); });
