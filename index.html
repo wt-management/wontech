@@ -4656,7 +4656,7 @@ function _mapDevIndex(){
 function _regDevToggle(id){ if(!id) _regDevSel.clear(); else if(_regDevSel.has(id)) _regDevSel.delete(id); else _regDevSel.add(id); _plotHospitalMarkers(true); }
 function _mapPoints(){   // 일괄 매칭 좌표(hospital_geo, 건물 단위) 우선, 없는 병원만 기존 좌표(hospital_info)
   const pts=[], seen=new Set((HOSP_GEO.skip||[]).map(_eqNorm)), HI=HOSP_INFO||{};
-  Object.entries(HOSP_GEO.geo||{}).forEach(([n,g])=>{ const lat=Number(g.lat), lng=Number(g.lng); if(!lat||!lng) return; const all=[n].concat(g.alt||[]); all.forEach(a=>seen.add(_eqNorm(a))); const key=all.find(a=>HI[a]), i=(key&&HI[key])||{}; pts.push({name:key||n,k:_eqNorm(n),lat,lng,info:Object.assign({},i,{address:g.address||i.address||''})}); });
+  Object.entries(HOSP_GEO.geo||{}).forEach(([n,g])=>{ const lat=Number(g.lat), lng=Number(g.lng); if(!lat||!lng) return; const all=[n].concat(g.alt||[]); all.forEach(a=>seen.add(_eqNorm(a))); const key=all.find(a=>HI[a]), i=(key&&HI[key])||{}; pts.push({name:key||n,label:g.label||'',k:_eqNorm(n),lat,lng,info:Object.assign({},i,{address:g.address||i.address||''})}); });
   Object.entries(HI).forEach(([n,i])=>{ const lat=Number(i&&i.lat), lng=Number(i&&i.lng), k=_eqNorm(n); if(!lat||!lng||seen.has(k)) return; seen.add(k); pts.push({name:n,k,lat,lng,info:i}); });
   return pts;
 }
@@ -4672,6 +4672,11 @@ async function _geoUpload(inp){
     HOSP_GEO=d; showToast('병원 위치 '+n.toLocaleString()+'곳 저장 완료',true); _plotHospitalMarkers(true);
   }catch(e){ alert('저장하지 못했습니다: '+(e.message||e)); }
 }
+// 거래는 있으나 주소를 확정하지 못해 핀이 없는 병원 — 숨기지 않고 지도 아래에 이름을 보여준다(선택한 장비 기준)
+function _mapUnkHtml(){
+  const u=Object.entries(HOSP_GEO.unk||{}).filter(([,d])=>!_regDevSel.size||(d||[]).some(x=>_regDevSel.has(x))).map(([n])=>_ovEsc(n));
+  return u.length?'<div style="margin-top:4px">📍 주소 확인 필요(핀 없음) '+u.length+'곳: '+u.join(', ')+'</div>':'';
+}
 function _markerColor(v){ return v>=3e8?'#b45309':v>=1e8?'#d97706':v>=3e7?'#f59e0b':v>0?'#fbbf24':'#38bdf8'; }
 function _plotHospitalMarkers(fit){
   if(!window.L||!_regMap) return;
@@ -4684,13 +4689,13 @@ function _plotHospitalMarkers(fit){
   if(_regCluster){ _regMap.removeLayer(_regCluster); }
   _regCluster=L.markerClusterGroup({maxClusterRadius:45,showCoverageOnHover:false});
   let n=0;
-  shown.forEach(({name,k,lat,lng,info})=>{
+  shown.forEach(({name,label,k,lat,lng,info})=>{
     const devs=_MAP_DEVS.filter(d=>hasDev(k,d.id)).map(d=>d.label).join(', ');
     const ds=_hospDeviceSales(name,P); const color=_markerColor(ds.v);
     const icon=L.divIcon({className:'wt-pin',html:'<div style="width:16px;height:16px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:'+color+';border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)"></div>',iconSize:[16,16],iconAnchor:[8,15],popupAnchor:[0,-15]});
     const m=L.marker([lat,lng],{icon});
     const safe=String(name).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
-    m.bindPopup('<div style="min-width:190px"><div style="font-weight:800;font-size:13px;margin-bottom:3px">'+_ovEsc(name)+'</div>'
+    m.bindPopup('<div style="min-width:190px"><div style="font-weight:800;font-size:13px;margin-bottom:3px">'+_ovEsc(label||name)+'</div>'
       +'<div style="font-size:11px;color:#64748b;margin-bottom:6px">'+_ovEsc(info.address||'')+'</div>'
       +'<div style="font-size:12px;line-height:1.75">'
       +(info.mgr?'<div>👤 담당 <b>'+_ovEsc(info.mgr)+'</b></div>':'')
@@ -4699,14 +4704,14 @@ function _plotHospitalMarkers(fit){
       +'<div>💉 장비매출 <b>'+_ovFmt(ds.v)+'</b>'+(ds.prod?' · 주력 '+_ovEsc(ds.prod):'')+'</div>'
       +'</div>'
       +'<button onclick="showHospitalDetail(\''+safe+'\')" style="margin-top:8px;width:100%;background:#2563eb;color:#fff;border:none;border-radius:6px;padding:6px 0;font-size:12px;font-weight:600;cursor:pointer">병원 상세 보기</button></div>');
-    m.bindTooltip(_ovEsc(name),{direction:'top',offset:[0,-13]});
+    m.bindTooltip(_ovEsc(label||name),{direction:'top',offset:[0,-13]});
     _regCluster.addLayer(m); n++;
   });
   _regMap.addLayer(_regCluster);
   if(fit&&n) _regMap.fitBounds(_regCluster.getBounds(),{padding:[30,30],maxZoom:13});
   const selLab=_MAP_DEVS.filter(d=>_regDevSel.has(d.id)).map(d=>d.label).join(' / ');
   document.getElementById('reg-map-title').textContent=(selLab?selLab+' 보유 병원 ':'장비 판매 지도 · 병원 ')+n+'곳';
-  const el=document.getElementById('reg-map-legend'); if(el) el.innerHTML='핀 색 = 장비매출 <span style="color:#38bdf8">●</span> 없음/소액 → <span style="color:#f59e0b">●</span> <span style="color:#d97706">●</span> <span style="color:#b45309">●</span> 고액 · 핀을 누르면 병원 정보 · <b>위치가 확인된 병원만</b> 표시'+(HOSP_GEO.asOf?' · 보유 장비 = 입출고 자료('+HOSP_GEO.asOf+') + 이후 납품분 · 병원 위치 = 건강보험심사평가원':'');
+  const el=document.getElementById('reg-map-legend'); if(el) el.innerHTML='핀 색 = 장비매출 <span style="color:#38bdf8">●</span> 없음/소액 → <span style="color:#f59e0b">●</span> <span style="color:#d97706">●</span> <span style="color:#b45309">●</span> 고액 · 핀을 누르면 병원 정보 · <b>위치가 확인된 병원만</b> 표시'+(HOSP_GEO.asOf?' · 보유 장비 = 입출고 자료('+HOSP_GEO.asOf+') + 이후 납품분 · 병원 위치 = 건강보험심사평가원':'')+_mapUnkHtml();
 }
 function _regMapBack(){ if(_regMap) _regMap.setView([36.5,127.8],7); }
 
