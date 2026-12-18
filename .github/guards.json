@@ -51,6 +51,11 @@
         "id": "db-load-paginate",
         "must": "const r=await _sb.from(t).select('id, data').order('id',{ascending:true}).range(from, from+999);",
         "why": "Supabase 1,000행 제한. 빠지면 logs(1,038건)·equipments(3,713건) 중 1,000행 이후가 화면에서 사라져 '일정이 삭제됐다'로 보임(2026-12-03)"
+      },
+      {
+        "id": "map-device-filter",
+        "must": "const pts=_mapPoints(), devIx=_mapDevIndex()",
+        "why": "지도 장비 필터(올리지오·라비앙·피코 등 보유 병원만 보기, 2026-12-18). 빠지면 장비를 골라도 전체 핀이 뜬다"
       }
     ],
     "total.html": [
