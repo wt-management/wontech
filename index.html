@@ -4628,14 +4628,14 @@ function _hospDeviceSales(name,P){
 }
 // ── 지도 장비 필터: 병원이 보유한 장비별로 핀을 골라 본다(복수 선택 = 하나라도 보유) ──
 const _MAP_DEVS=[
-  {id:'oligio',  label:'올리지오',   re:/oligio|올리지오|\bolg\b/i},
-  {id:'lavieen', label:'라비앙',     re:/lavieen|라비앙/i},
-  {id:'pico',    label:'피코',       re:/pico|피코/i},
-  {id:'sandro',  label:'산드로듀얼', re:/sandro|산드로/i},
-  {id:'vlaser',  label:'V레이저',    re:/v[\s-]?laser|브이\s?레이저/i},
-  {id:'tightan', label:'타이탄',     re:/tightan|타이탄/i},
-  {id:'avvio',   label:'아비오',     re:/avvio|아비오/i},
-  {id:'pastelle',label:'파스텔',     re:/pastelle|파스텔/i}
+  {id:'oligio',  label:'Oligio',      re:/oligio|올리지오|\bolg\b/i},
+  {id:'lavieen', label:'Lavieen',     re:/lavieen|라비앙/i},
+  {id:'pico',    label:'Pico',        re:/pico|피코/i},
+  {id:'sandro',  label:'SANDRO Dual', re:/sandro|산드로/i},
+  {id:'vlaser',  label:'Velastar',    re:/velastar|벨라스타|v[\s-]?laser|브이\s?레이저/i},
+  {id:'tightan', label:'Tightan',     re:/tightan|타이탄/i},
+  {id:'avvio',   label:'AVVIO',       re:/avvio|아비오/i},
+  {id:'pastelle',label:'Pastelle',    re:/pastelle|파스텔/i}
 ];
 let _regDevSel=new Set();
 // 같은 병원의 다른 표기(예: '울산 이유성형외과' = '이유성형외과 울산점')를 대표 이름으로 모은다
@@ -4649,7 +4649,7 @@ function _mapDevIndex(){
   (_allEquip()||[]).forEach(e=>{ if(!e.custName||(asOf&&String(e.delivDate||'').slice(0,10)<=asOf)) return; const m=_canonEqModel(e.model); _MAP_DEVS.forEach(d=>{ if(d.re.test(m)) at(e.custName).dev.add(d.id); }); });
   Object.entries((CONS&&CONS.hospitals)||{}).forEach(([n,h])=>{
     let net=0,last=''; ['txns2025','txns2026'].forEach(k=>(h[k]||[]).forEach(t=>{ if(/oligio/i.test(t[2]||'')){ const v=Number(t[3])||0; net+=v; if(v>0&&String(t[1])>last) last=String(t[1]); } }));   // 소모품 거래=[월,일자,제품,금액,수량]
-    if(net>0){ const o=at(n); o.dev.add('oligio'); if(last>o.tip) o.tip=last; }   // 반품으로 상쇄된 곳은 제외
+    if(net>0){ const o=at(n); if(!o.dev.has('oligio')) o.tipOnly=true; o.dev.add('oligio'); if(last>o.tip) o.tip=last; }   // 반품으로 상쇄된 곳은 제외
   });
   return ix;
 }
@@ -4695,7 +4695,7 @@ function _plotHospitalMarkers(fit){
       +'<div style="font-size:12px;line-height:1.75">'
       +(info.mgr?'<div>👤 담당 <b>'+_ovEsc(info.mgr)+'</b></div>':'')
       +(devs?'<div>🔧 보유 <b>'+_ovEsc(devs)+'</b></div>':'')
-      +(devIx[k]&&devIx[k].tip?'<div>📅 최근 올리지오 팁 구매 <b>'+_ovEsc(devIx[k].tip)+'</b></div>':'')
+      +(devIx[k]&&devIx[k].tip?'<div>📅 최근 Oligio Tip 구매 <b>'+_ovEsc(devIx[k].tip)+'</b>'+(devIx[k].tipOnly?' <span style="color:#9ca3af">(장비 납품 기록 없음)</span>':'')+'</div>':'')
       +'<div>💉 장비매출 <b>'+_ovFmt(ds.v)+'</b>'+(ds.prod?' · 주력 '+_ovEsc(ds.prod):'')+'</div>'
       +'</div>'
       +'<button onclick="showHospitalDetail(\''+safe+'\')" style="margin-top:8px;width:100%;background:#2563eb;color:#fff;border:none;border-radius:6px;padding:6px 0;font-size:12px;font-weight:600;cursor:pointer">병원 상세 보기</button></div>');
