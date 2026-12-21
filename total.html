@@ -1817,7 +1817,7 @@ async function loadAll(){
     const ib=(i.data&&i.data.data)||{};
     INTL=Object.assign({}, ib.INTL2026||{}, {data2025:ib.INTL2025||{}, updatedAt:ib.updatedAt||''});
     _seedIntlStaff();
-    try{ const {data:{session:_stSs}}=await _sb.auth.getSession(); if(_stSs&&window.WT_STALE) WT_STALE(CONS.updatedAt||DEVICE.updatedAt, '회계 매출자료'); }catch(e){}   // 업로드가 끊기면 화면 맨 위로 알린다 — 미로그인 시엔 내장본(구버전) 날짜로 오경보가 나므로 세션 있을 때만
+    try{ const {data:{session:_stSs}}=await _sb.auth.getSession(); if(_stSs&&window.WT_STALE){ /* 경고는 '업로드가 끊겼나'를 알리는 장치 → 회계전표 날짜가 아니라 업로드한 파일 날짜(일보 기준일)로 판단. 회계전표는 승인 지연으로 며칠씩 밀려, 매일 올려도 경고가 떴다(2026-10·12월). 회계전표 날짜는 화면 우상단에 따로 표시 */ let _upD=''; try{ const {data:_ia}=await _sb.from('cons_cache').select('r:data->>reportDate, u:data->>updatedAt').eq('key','ilbo_acc').maybeSingle(); _upD=String((_ia&&(_ia.r||_ia.u))||''); }catch(_e){} const _acD=String(CONS.updatedAt||DEVICE.updatedAt||''); const _norm=d=>String(d||'').replace(/\./g,'-').slice(0,10); WT_STALE((_norm(_upD)>_norm(_acD))?_upD:_acD, '매출자료 업로드'); } }catch(e){}   // 업로드가 끊기면 화면 맨 위로 알린다 — 미로그인 시엔 내장본(구버전) 날짜로 오경보가 나므로 세션 있을 때만
     // 해외 A/S소모품 → 해외영업서 빼고 기타(고객만족)로 이동 (회계팀 사업부 정합 · 전사 총액 불변 · 재업로드 후엔 A/S 부재로 자동 무동작)
     try{
       var _asMo=(INTL.prodMo&&INTL.prodMo['A/S소모품'])?Object.assign({},INTL.prodMo['A/S소모품']):{};
